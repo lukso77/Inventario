@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LÚKSO — Base de Datos</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #111111;
+    --surface: #1a1a1a;
+    --surface2: #222222;
+    --border: #2a2a2a;
+    --yellow: #C8F135;
+    --yellow-dim: rgba(200,241,53,0.12);
+    --yellow-mid: rgba(200,241,53,0.25);
+    --text: #f0f0ea;
+    --muted: #777;
+    --muted2: #444;
+    --green: #4ade80;
+    --red: #f87171;
+    --blue: #60a5fa;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: #111111;
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(8px);
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--yellow);
+    letter-spacing: -1px;
+  }
+
+  .logo span { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 10px; letter-spacing: 0; }
+
+  .count-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 20px;
+  }
+  .count-badge b { color: var(--yellow); }
+
+  /* ── SEARCH AREA ── */
+  .search-area {
+    padding: 32px 32px 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .search-wrap {
+    position: relative;
+    margin-bottom: 16px;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 18px;
+    pointer-events: none;
+  }
+
+  #searchInput {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px 16px 50px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 17px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  #searchInput:focus {
+    border-color: var(--yellow);
+    box-shadow: 0 0 0 3px rgba(200,241,53,0.08);
+  }
+
+  #searchInput::placeholder { color: var(--muted); }
+
+  /* ── FILTERS ── */
+  .filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .filter-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-right: 4px;
+  }
+
+  .filter-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .filter-btn:hover { border-color: var(--yellow); color: var(--text); }
+  .filter-btn.active { background: var(--yellow); color: #111; border-color: var(--yellow); font-weight: 600; }
+
+  select.filter-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  select.filter-select:focus { border-color: var(--yellow); }
+
+  /* ── TABLE ── */
+  .table-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 32px 60px;
+  }
+
+  .results-info {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 14px;
+  }
+  .results-info b { color: var(--yellow); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead {
+    position: sticky;
+    top: 73px;
+    z-index: 50;
+  }
+
+  th {
+    background: #111111;
+    border-bottom: 1.5px solid var(--yellow);
+    padding: 12px 16px;
+    text-align: left;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--yellow);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.15s;
+  }
+
+  th:hover { color: #fff; }
+  th .sort-arrow { margin-left: 5px; opacity: 0.4; }
+  th.sorted .sort-arrow { opacity: 1; }
+
+  tr.data-row {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+    cursor: pointer;
+  }
+
+  tr.data-row:hover { background: var(--yellow-dim); }
+  tr.data-row:nth-child(even) { background: rgba(255,255,255,0.015); }
+  tr.data-row:nth-child(even):hover { background: var(--yellow-dim); }
+
+  td {
+    padding: 13px 16px;
+    font-size: 13.5px;
+    vertical-align: middle;
+  }
+
+  .td-nombre { font-weight: 600; color: #f5f5f0; max-width: 220px; }
+  .td-casa { color: var(--muted); font-size: 12px; }
+  .td-ml { color: var(--muted); font-size: 12px; font-family: 'Space Mono', monospace; }
+
+  .tag-proveedor {
+    display: inline-block;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .tag-val { background: rgba(96,165,250,0.15); color: #60a5fa; border: 1px solid rgba(96,165,250,0.3); }
+  .tag-up { background: rgba(200,241,53,0.1); color: #b8d32a; border: 1px solid rgba(200,241,53,0.25); }
+  .tag-none { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+  .price {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .price-costo { color: var(--muted); }
+
+  .margen-pill {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  .margen-high { background: rgba(74,222,128,0.12); color: var(--green); }
+  .margen-mid { background: rgba(251,191,36,0.12); color: #fbbf24; }
+  .margen-low { background: rgba(248,113,113,0.12); color: var(--red); }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--muted);
+    display: none;
+  }
+  .empty-state .empty-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-state p { font-size: 15px; }
+  .empty-state span { color: var(--yellow); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 480px;
+    max-width: 92vw;
+    padding: 28px;
+    transform: translateY(10px);
+    transition: transform 0.2s;
+    position: relative;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+
+  .modal-close {
+    position: absolute;
+    top: 16px; right: 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 18px;
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .modal-close:hover { color: var(--text); border-color: var(--muted); }
+
+  .modal-header { margin-bottom: 24px; padding-right: 40px; }
+  .modal-nombre { font-size: 22px; font-weight: 600; color: #fff; line-height: 1.2; margin-bottom: 6px; }
+  .modal-casa { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-family: 'Space Mono', monospace; }
+
+  .modal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .modal-field {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .modal-field label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .modal-field .val {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+  }
+  .modal-field.highlight { border-color: var(--yellow); background: var(--yellow-dim); }
+  .modal-field.highlight .val { color: var(--yellow); }
+
+  .modal-margen-bar {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .modal-margen-bar label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .bar-track {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted2); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    header { padding: 14px 18px; }
+    .search-area, .table-wrap { padding-left: 18px; padding-right: 18px; }
+    .td-ml, .td-proveedor { display: none; }
+    th:nth-child(3), th:nth-child(5) { display: none; }
+    .logo span { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">LÚKSO <span>Base de Datos · Inventario</span></div>
+  <div class="count-badge">Total: <b id="totalCount">421</b> productos</div>
+</header>
+
+<div class="search-area">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Buscar por nombre de loción, casa, proveedor…" autofocus autocomplete="off">
+  </div>
+  <div class="filters">
+    <span class="filter-label">Proveedor:</span>
+    <button class="filter-btn active" data-proveedor="">Todos</button>
+    <button class="filter-btn" data-proveedor="Valkiria">Valkiria</button>
+    <button class="filter-btn" data-proveedor="Upper Prestige">Upper Prestige</button>
+    <span class="filter-label" style="margin-left:12px">Margen:</span>
+    <button class="filter-btn" data-margen="">Todos</button>
+    <button class="filter-btn" data-margen="high">Alto &gt;30%</button>
+    <button class="filter-btn" data-margen="mid">Medio 15-30%</button>
+    <button class="filter-btn" data-margen="low">Bajo &lt;15%</button>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <div class="results-info" id="resultsInfo"></div>
+  <table>
+    <thead>
+      <tr>
+        <th data-col="nombre">Nombre <span class="sort-arrow">↕</span></th>
+        <th data-col="casa">Casa <span class="sort-arrow">↕</span></th>
+        <th data-col="ml">Tamaño <span class="sort-arrow">↕</span></th>
+        <th data-col="proveedor">Proveedor <span class="sort-arrow">↕</span></th>
+        <th data-col="costo">Costo <span class="sort-arrow">↕</span></th>
+        <th data-col="precio">Precio Venta <span class="sort-arrow">↕</span></th>
+        <th data-col="margen_bruto">Margen $ <span class="sort-arrow">↕</span></th>
+        <th data-col="margen_pct">Margen % <span class="sort-arrow">↕</span></th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">🔎</div>
+    <p>No se encontraron productos para <span id="emptyQuery"></span></p>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="modal-close" id="modalClose">✕</button>
+    <div class="modal-header">
+      <div class="modal-nombre" id="mNombre"></div>
+      <div class="modal-casa" id="mCasa"></div>
+    </div>
+    <div class="modal-grid">
+      <div class="modal-field">
+        <label>Tamaño</label>
+        <div class="val" id="mMl"></div>
+      </div>
+      <div class="modal-field">
+        <label>Proveedor</label>
+        <div class="val" id="mProveedor"></div>
+      </div>
+      <div class="modal-field">
+        <label>Costo Unidad</label>
+        <div class="val" id="mCosto"></div>
+      </div>
+      <div class="modal-field highlight">
+        <label>Precio Venta</label>
+        <div class="val" id="mPrecio"></div>
+      </div>
+      <div class="modal-field">
+        <label>Margen Bruto $</label>
+        <div class="val" id="mMargenBruto"></div>
+      </div>
+      <div class="modal-field">
+        <label>Margen %</label>
+        <div class="val" id="mMargenPct"></div>
+      </div>
+    </div>
+    <div class="modal-margen-bar">
+      <label>Rentabilidad <span id="mBarPct"></span></label>
+      <div class="bar-track">
+        <div class="bar-fill" id="mBarFill"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = [{"nombre":"9 Am Dive","casa":"Afnan","ml":"100 ml","proveedor":"Valkiria","costo":160000.0,"precio":220000.0,"margen_bruto":60000,"margen_pct":0.2727272727},{"nombre":"9 Am Femme","casa":"Afnan","ml":"100 ml","proveedor":"Valkiria","costo":140000.0,"precio":210000.0,"margen_bruto":70000,"margen_pct":0.3333333333},{"nombre":"9 PM ELIXIR","casa":"Afnan","ml":"-","proveedor":"Upper Prestige","costo":200000.0,"precio":260000.0,"margen_bruto":60000,"margen_pct":0.2307692308},{"nombre":"9 Pm Femme","casa":"Afnan","ml":"100 ml","proveedor":"Valkiria","costo":140000.0,"precio":210000.0,"margen_bruto":70000,"margen_pct":0.3333333333},{"nombre":"9 Pm Him","casa":"Afnan","ml":"(No especificado)","proveedor":"Valkiria","costo":150000.0,"precio":210000.0,"margen_bruto":60000,"margen_pct":0.2857142857},{"nombre":"9 PM NIGHT OUT","casa":"Afnan","ml":"-","proveedor":"Valkiria","costo":210000.0,"precio":310000.0,"margen_bruto":100000,"margen_pct":0.3225806452},{"nombre":"9 PM REBEL","casa":"Afnan","ml":"-","proveedor":"Upper Prestige","costo":180000.0,"precio":260000.0,"margen_bruto":80000,"margen_pct":0.3076923077},{"nombre":"AS FUCK","casa":"Ahli","ml":"-","proveedor":"Upper Prestige","costo":300000.0,"precio":400000.0,"margen_bruto":100000,"margen_pct":0.25},{"nombre":"CANES","casa":"Ahli","ml":"-","proveedor":"Upper Prestige","costo":300000.0,"precio":400000.0,"margen_bruto":100000,"margen_pct":0.25},{"nombre":"CORVUS","casa":"Ahli","ml":"-","proveedor":"Valkiria","costo":270000.0,"precio":400000.0,"margen_bruto":130000,"margen_pct":0.325},{"nombre":"KARPOS","casa":"Ahli","ml":"-","proveedor":"Upper Prestige","costo":300000.0,"precio":400000.0,"margen_bruto":100000,"margen_pct":0.25},{"nombre":"OCTANS","casa":"Ahli","ml":"-","proveedor":"Valkiria","costo":280000.0,"precio":400000.0,"margen_bruto":120000,"margen_pct":0.3},{"nombre":"OVERDOSE","casa":"Ahli","ml":"-","proveedor":"Upper Prestige","costo":300000.0,"precio":400000.0,"margen_bruto":100000,"margen_pct":0.25},{"nombre":"SWAG","casa":"Ahli","ml":"-","proveedor":"Upper Prestige","costo":300000.0,"precio":400000.0,"margen_bruto":100000,"margen_pct":0.25},{"nombre":"VEGA","casa":"Ahli","ml":"-","proveedor":"Valkiria","costo":290000.0,"precio":400000.0,"margen_bruto":110000,"margen_pct":0.275},{"nombre":"VIRGO","casa":"Ahli","ml":"-","proveedor":"Valkiria","costo":280000.0,"precio":400000.0,"margen_bruto":120000,"margen_pct":0.3},{"nombre":"AMBER OUD RUBY ","casa":"Al Haramain","ml":"60ml","proveedor":"Upper Prestige","costo":220000.0,"precio":290000.0,"margen_bruto":70000,"margen_pct":0.2413793103},{"nombre":"AMBER OUD RUBY ","casa":"Al Haramain","ml":"120ml","proveedor":"Valkiria","costo":235000.0,"precio":420000.0,"margen_bruto":185000,"margen_pct":0.4404761905},{"nombre":"AQUA DUBAI ","casa":"Al Haramain","ml":"75ml","proveedor":"Upper Prestige","costo":250000.0,"precio":320000.0,"margen_bruto":70000,"margen_pct":0.21875},{"nombre":"AQUA DUBAI ","casa":"Al Haramain","ml":"100ml","proveedor":"Upper Prestige","costo":270000.0,"precio":380000.0,"margen_bruto":110000,"margen_pct":0.2894736842},{"nombre":"DUBAI NIGHT ","casa":"Al Haramain","ml":"100ml","proveedor":"Valkiria","costo":250000.0,"precio":340000.0,"margen_bruto":90000,"margen_pct":0.2647058824},{"nombre":"GOLD EDITION ","casa":"Al Haramain","ml":"60ml","proveedor":"Valkiria","costo":175000.0,"precio":215000.0,"margen_bruto":40000,"margen_pct":0.1860465116},{"nombre":"GOLD EDITION ","casa":"Al Haramain","ml":"120ml","proveedor":"Valkiria","costo":220000.0,"precio":300000.0,"margen_bruto":80000,"margen_pct":0.2666666667},{"nombre":"L'AVENTURE","casa":"Al Haramain","ml":"-","proveedor":"Valkiria","costo":155000.0,"precio":200000.0,"margen_bruto":45000,"margen_pct":0.225},{"nombre":"SILVERADO 83","casa":"Amaran","ml":"-","proveedor":"Upper Prestige","costo":130000.0,"precio":210000.0,"margen_bruto":80000,"margen_pct":0.380952381},{"nombre":"GERMANY 92","casa":"Another Lab","ml":"-","proveedor":"Upper Prestige","costo":240000.0,"precio":360000.0,"margen_bruto":120000,"margen_pct":0.3333333333},{"nombre":"ITALY 86","casa":"Another Lab","ml":"-","proveedor":"Upper Prestige","costo":240000.0,"precio":360000.0,"margen_bruto":120000,"margen_pct":0.3333333333},{"nombre":"RIOH 99","casa":"Another Lab","ml":"-","proveedor":"Upper Prestige","costo":260000.0,"precio":370000.0,"margen_bruto":110000,"margen_pct":0.2972972973},{"nombre":"MAHD AL DHAHAB","casa":"Arabiyat Prestige","ml":"-","proveedor":"Upper Prestige","costo":220000.0,"precio":270000.0,"margen_bruto":50000,"margen_pct":0.1851851852},{"nombre":"MARWA","casa":"Arabiyat Prestige","ml":"-","proveedor":"Upper Prestige","costo":220000.0,"precio":270000.0,"margen_bruto":50000,"margen_pct":0.1851851852},{"nombre":"UHUD","casa":"Arabiyat Prestige","ml":"-","proveedor":"Upper Prestige","costo":220000.0,"precio":270000.0,"margen_bruto":50000,"margen_pct":0.1851851852},{"nombre":"ARI","casa":"Ariana Grande","ml":"-","proveedor":"Upper Prestige","costo":180000.0,"precio":250000.0,"margen_bruto":70000,"margen_pct":0.28},{"nombre":"Cloud","casa":"Ariana Grande","ml":"(No especificado)","proveedor":"Upper Prestige","costo":260000.0,"precio":310000.0,"margen_bruto":50000,"margen_pct":0.1612903226},{"nombre":"Cloud Pink","casa":"Ariana Grande","ml":"(No especificado)","proveedor":"Valkiria","costo":250000.0,"precio":330000.0,"margen_bruto":80000,"margen_pct":0.2424242424},{"nombre":"GOD IS WOMAN","casa":"Ariana Grande","ml":"-","proveedor":"Upper Prestige","costo":190000.0,"precio":260000.0,"margen_bruto":70000,"margen_pct":0.2692307692},{"nombre":"MOOD VANILLA","casa":"Ariana Grande","ml":"-","proveedor":"Upper Prestige","costo":240000.0,"precio":310000.0,"margen_bruto":70000,"margen_pct":0.2258064516},{"nombre":"SWEET LIKE CANDY","casa":"Ariana Grande","ml":"-","proveedor":"Upper Prestige","costo":190000.0,"precio":250000.0,"margen_bruto":60000,"margen_pct":0.24},{"nombre":"Thank U Next","casa":"Ariana Grande","ml":"100 ml","proveedor":"Valkiria","costo":200000.0,"precio":280000.0,"margen_bruto":80000,"margen_pct":0.2857142857},{"nombre":"BEACH PARTY","casa":"Armaf","ml":"-","proveedor":"Valkiria","costo":165000.0,"precio":210000.0,"margen_bruto":45000,"margen_pct":0.2142857143},{"nombre":"CLUB DE NUIT ICONIC","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":190000.0,"precio":250000.0,"margen_bruto":60000,"margen_pct":0.24},{"nombre":"CLUB DE NUIT IMPERIALE","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":190000.0,"precio":250000.0,"margen_bruto":60000,"margen_pct":0.24},{"nombre":"CLUB DE NUIT MALEKA","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":190000.0,"precio":250000.0,"margen_bruto":60000,"margen_pct":0.24},{"nombre":"CLUB DE NUIT MILESTONE","casa":"Armaf","ml":"-","proveedor":"Valkiria","costo":160000.0,"precio":210000.0,"margen_bruto":50000,"margen_pct":0.2380952381},{"nombre":"CLUB DE NUIT PRECIEUX","casa":"Armaf","ml":"-","proveedor":"Valkiria","costo":230000.0,"precio":null,"margen_bruto":-230000,"margen_pct":0.0},{"nombre":"Club de Nuit Sillage","casa":"Armaf","ml":"-","proveedor":"Valkiria","costo":160000.0,"precio":210000.0,"margen_bruto":50000,"margen_pct":0.2380952381},{"nombre":"CLUB DE NUIT URBAN MAN ELIXIR","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":180000.0,"precio":260000.0,"margen_bruto":80000,"margen_pct":0.3076923077},{"nombre":"CLUB DE NUIT WOMAN","casa":"Armaf","ml":"-","proveedor":"Valkiria","costo":140000.0,"precio":180000.0,"margen_bruto":40000,"margen_pct":0.2222222222},{"nombre":"DELIGHTS ISLAND BLISS","casa":"Armaf","ml":"-","proveedor":"Valkiria","costo":170000.0,"precio":320000.0,"margen_bruto":150000,"margen_pct":0.46875},{"nombre":"DELIGHTS ISLAND BREEZE","casa":"Armaf","ml":"-","proveedor":"Valkiria","costo":200000.0,"precio":350000.0,"margen_bruto":150000,"margen_pct":0.4285714286},{"nombre":"ETER ARABIAN SKY","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":230000.0,"precio":280000.0,"margen_bruto":50000,"margen_pct":0.1785714286},{"nombre":"ETER DESERT NIGHT","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":170000.0,"precio":270000.0,"margen_bruto":100000,"margen_pct":0.3703703704},{"nombre":"ETER OASIS","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":170000.0,"precio":270000.0,"margen_bruto":100000,"margen_pct":0.3703703704},{"nombre":"Intense Club de Nuit","casa":"Armaf","ml":"(No especificado)","proveedor":"Valkiria","costo":135000.0,"precio":180000.0,"margen_bruto":45000,"margen_pct":0.25},{"nombre":"Mandarin Sky","casa":"Armaf","ml":"100 ml","proveedor":"Valkiria","costo":140000.0,"precio":190000.0,"margen_bruto":50000,"margen_pct":0.2631578947},{"nombre":"ODYSSEY AQUA","casa":"Armaf","ml":"-","proveedor":"Valkiria","costo":140000.0,"precio":200000.0,"margen_bruto":60000,"margen_pct":0.3},{"nombre":"ODYSSEY ARTISTO","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":160000.0,"precio":230000.0,"margen_bruto":70000,"margen_pct":0.3043478261},{"nombre":"ODYSSEY BAHAMAS","casa":"Armaf","ml":"-","proveedor":"Valkiria","costo":135000.0,"precio":200000.0,"margen_bruto":65000,"margen_pct":0.325},{"nombre":"ODYSSEY CANDEE","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":150000.0,"precio":220000.0,"margen_bruto":70000,"margen_pct":0.3181818182},{"nombre":"ODYSSEY CHOCOLAT","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":160000.0,"precio":230000.0,"margen_bruto":70000,"margen_pct":0.3043478261},{"nombre":"ODYSSEY GO MANGO","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":160000.0,"precio":230000.0,"margen_bruto":70000,"margen_pct":0.3043478261},{"nombre":"ODYSSEY HOMME","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":150000.0,"precio":220000.0,"margen_bruto":70000,"margen_pct":0.3181818182},{"nombre":"ODYSSEY HOMME WHITE EDITION","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":160000.0,"precio":230000.0,"margen_bruto":70000,"margen_pct":0.3043478261},{"nombre":"ODYSSEY LIMONI","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":150000.0,"precio":220000.0,"margen_bruto":70000,"margen_pct":0.3181818182},{"nombre":"ODYSSEY MANDARIN VINTAGE","casa":"Armaf","ml":"-","proveedor":"Valkiria","costo":130000.0,"precio":210000.0,"margen_bruto":80000,"margen_pct":0.380952381},{"nombre":"ODYSSEY MARSHMALLOW","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":160000.0,"precio":240000.0,"margen_bruto":80000,"margen_pct":0.3333333333},{"nombre":"ODYSSEY REVOLUTION","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":160000.0,"precio":240000.0,"margen_bruto":80000,"margen_pct":0.3333333333},{"nombre":"ODYSSEY SPECTRA","casa":"Armaf","ml":"-","proveedor":"Upper Prestige","costo":150000.0,"precio":220000.0,"margen_bruto":70000,"margen_pct":0.3181818182},{"nombre":"Sillage Club de Nuit","casa":"Armaf","ml":"(No especificado)","proveedor":"Valkiria","costo":160000.0,"precio":210000.0,"margen_bruto":50000,"margen_pct":0.2380952381},{"nombre":"Untold Club de Nuit","casa":"Armaf","ml":"(No especificado)","proveedor":"Valkiria","costo":190000.0,"precio":250000.0,"margen_bruto":60000,"margen_pct":0.24},{"nombre":"Yum Yum","casa":"Armaf","ml":"(No especificado)","proveedor":"Valkiria","costo":180000.0,"precio":280000.0,"margen_bruto":100000,"margen_pct":0.3571428571},{"nombre":"The Most Wanted Parfum","casa":"Azzaro","ml":"100 ml","proveedor":"-","costo":400000.0,"precio":500000.0,"margen_bruto":100000,"margen_pct":0.2},{"nombre":"DON","casa":"Bharara","ml":"-","proveedor":"Upper Prestige","costo":250000.0,"precio":300000.0,"margen_bruto":50000,"margen_pct":0.1666666667},{"nombre":"DOUBLE BLEU","casa":"Bharara","ml":"-","proveedor":"Valkiria","costo":245000.0,"precio":300000.0,"margen_bruto":55000,"margen_pct":0.1833333333},{"nombre":"King","casa":"Bharara","ml":"100 ml","proveedor":"Valkiria","costo":230000.0,"precio":300000.0,"margen_bruto":70000,"margen_pct":0.2333333333},{"nombre":"Niche","casa":"Bharara","ml":"100 ml","proveedor":"-","costo":255000.0,"precio":300000.0,"margen_bruto":45000,"margen_pct":0.15},{"nombre":"Niche Femme","casa":"Bharara","ml":"100 ml","proveedor":"Valkiria","costo":240000.0,"precio":300000.0,"margen_bruto":60000,"margen_pct":0.2},{"nombre":"ROSE","casa":"Bharara","ml":"-","proveedor":"Valkiria","costo":285000.0,"precio":370000.0,"margen_bruto":85000,"margen_pct":0.2297297297},{"nombre":"Viking Cairo","casa":"Bharara","ml":"100 ml","proveedor":"-","costo":325000.0,"precio":400000.0,"margen_bruto":75000,"margen_pct":0.1875},{"nombre":"ROME EXTRADOSE","casa":"Bharara Mast Perfum","ml":"-","proveedor":"Upper Prestige","costo":170000.0,"precio":220000.0,"margen_bruto":50000,"margen_pct":0.2272727273},{"nombre":"ROME POUR FEMME","casa":"Bharara Mast Perfum","ml":"-","proveedor":"Upper Prestige","costo":170000.0,"precio":220000.0,"margen_bruto":50000,"margen_pct":0.2272727273},{"nombre":"ROME POUR HOMME","casa":"Bharara Mast Perfum","ml":"-","proveedor":"Upper Prestige","costo":170000.0,"precio":220000.0,"margen_bruto":50000,"margen_pct":0.2272727273},{"nombre":"EILISH","casa":"Billie Eilish","ml":"-","proveedor":"Upper Prestige","costo":220000.0,"precio":300000.0,"margen_bruto":80000,"margen_pct":0.2666666667},{"nombre":"ABYSS","casa":"Blackoud","ml":"-","proveedor":"Valkiria","costo":215000.0,"precio":315000.0,"margen_bruto":100000,"margen_pct":0.3174603175},{"nombre":"AMBER BLACK","casa":"Blackoud","ml":"-","proveedor":"Valkiria","costo":210000.0,"precio":310000.0,"margen_bruto":100000,"margen_pct":0.3225806452},{"nombre":"BY DREW","casa":"Blackoud","ml":"-","proveedor":"Valkiria","costo":210000.0,"precio":310000.0,"margen_bruto":100000,"margen_pct":0.3225806452},{"nombre":"BY LLERMO","casa":"Blackoud","ml":"-","proveedor":"Valkiria","costo":210000.0,"precio":310000.0,"margen_bruto":100000,"margen_pct":0.3225806452},{"nombre":"DUBAI NIGHT","casa":"Blackoud","ml":"-","proveedor":"Valkiria","costo":210000.0,"precio":310000.0,"margen_bruto":100000,"margen_pct":0.3225806452},{"nombre":"OKINAWA","casa":"Blackoud","ml":"-","proveedor":"Upper Prestige","costo":240000.0,"precio":325000.0,"margen_bruto":85000,"margen_pct":0.2615384615},{"nombre":"OPULENT","casa":"Blackoud","ml":"-","proveedor":"Valkiria","costo":210000.0,"precio":310000.0,"margen_bruto":100000,"margen_pct":0.3225806452},{"nombre":"ORIENTAL ROSE","casa":"Blackoud","ml":"-","proveedor":"Valkiria","costo":210000.0,"precio":310000.0,"margen_bruto":100000,"margen_pct":0.3225806452},{"nombre":"OUD VANILLA","casa":"Blackoud","ml":"-","proveedor":"Upper Prestige","costo":220000.0,"precio":320000.0,"margen_bruto":100000,"margen_pct":0.3125},{"nombre":"PASSION","casa":"Blackoud","ml":"-","proveedor":"Upper Prestige","costo":220000.0,"precio":320000.0,"margen_bruto":100000,"margen_pct":0.3125},{"nombre":"PYXIS","casa":"Blackoud","ml":"-","proveedor":"Valkiria","costo":210000.0,"precio":310000.0,"margen_bruto":100000,"margen_pct":0.3225806452},{"nombre":"VIP CARAT","casa":"Blackoud","ml":"-","proveedor":"Upper Prestige","costo":220000.0,"precio":320000.0,"margen_bruto":100000,"margen_pct":0.3125},{"nombre":"BLEECKER STREET","casa":"Bond N°9","ml":"-","proveedor":"Valkiria","costo":1140000.0,"precio":1400000.0,"margen_bruto":260000,"margen_pct":0.1857142857},{"nombre":"CHEZ BOND","casa":"Bond N°9","ml":"-","proveedor":"Upper Prestige","costo":900000.0,"precio":1320000.0,"margen_bruto":420000,"margen_pct":0.3181818182},{"nombre":"LAFAYETTE STREET ","casa":"Bond N°9","ml":"50 ml","proveedor":"Upper Prestige","costo":880000.0,"precio":980000.0,"margen_bruto":100000,"margen_pct":0.1020408163},{"nombre":"NOLITA","casa":"Bond N°9","ml":"-","proveedor":"Valkiria","costo":950000.0,"precio":1180000.0,"margen_bruto":230000,"margen_pct":0.1949152542},{"nombre":"SCENT OF PEACE","casa":"Bond N°9","ml":"-","proveedor":"Upper Prestige","costo":1180000.0,"precio":1250000.0,"margen_bruto":70000,"margen_pct":0.056},{"nombre":"MAN IN BLACK","casa":"Bvulgari","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":500000.0,"margen_bruto":80000,"margen_pct":0.16},{"nombre":"OMNIA AMETHYSTE","casa":"Bvulgari","ml":"-","proveedor":"Valkiria","costo":415000.0,"precio":510000.0,"margen_bruto":95000,"margen_pct":0.1862745098},{"nombre":"OMNIA CORAL","casa":"Bvulgari","ml":"-","proveedor":"Upper Prestige","costo":430000.0,"precio":510000.0,"margen_bruto":80000,"margen_pct":0.1568627451},{"nombre":"OMNIA CYRSTALLINE","casa":"Bvulgari","ml":"-","proveedor":"Valkiria","costo":380000.0,"precio":500000.0,"margen_bruto":120000,"margen_pct":0.24},{"nombre":"IN2U FOR HER ","casa":"Calvin Klein","ml":"100ml","proveedor":"Valkiria","costo":110000.0,"precio":150000.0,"margen_bruto":40000,"margen_pct":0.2666666667},{"nombre":"IN2U FOR HER ","casa":"Calvin Klein","ml":"150ml","proveedor":"Valkiria","costo":135000.0,"precio":180000.0,"margen_bruto":45000,"margen_pct":0.25},{"nombre":"IN2U FOR HIM ","casa":"Calvin Klein","ml":"150ml","proveedor":"Valkiria","costo":135000.0,"precio":160000.0,"margen_bruto":25000,"margen_pct":0.15625},{"nombre":"212 Heroes Her","casa":"Carolina Herrera","ml":"80 ml","proveedor":"-","costo":370000.0,"precio":450000.0,"margen_bruto":80000,"margen_pct":0.1777777778},{"nombre":"212 Heroes Him","casa":"Carolina Herrera","ml":"(No especificado)","proveedor":"Valkiria","costo":300000.0,"precio":450000.0,"margen_bruto":150000,"margen_pct":0.3333333333},{"nombre":"212 Men NYC","casa":"Carolina Herrera","ml":"100 ml","proveedor":"Valkiria","costo":300000.0,"precio":370000.0,"margen_bruto":70000,"margen_pct":0.1891891892},{"nombre":"212 NYC Her","casa":"Carolina Herrera","ml":"100 ml","proveedor":"Valkiria","costo":340000.0,"precio":400000.0,"margen_bruto":60000,"margen_pct":0.15},{"nombre":"212 VIP Black","casa":"Carolina Herrera","ml":"100 ml","proveedor":"Valkiria","costo":320000.0,"precio":400000.0,"margen_bruto":80000,"margen_pct":0.2},{"nombre":"212 VIP MEN","casa":"Carolina Herrera","ml":"-","proveedor":"Valkiria","costo":280000.0,"precio":380000.0,"margen_bruto":100000,"margen_pct":0.2631578947},{"nombre":"212 VIP Rose","casa":"Carolina Herrera","ml":"100 ml","proveedor":"Valkiria","costo":360000.0,"precio":420000.0,"margen_bruto":60000,"margen_pct":0.1428571429},{"nombre":"BAD BOY","casa":"Carolina Herrera","ml":"-","proveedor":"Upper Prestige","costo":400000.0,"precio":430000.0,"margen_bruto":30000,"margen_pct":0.06976744186},{"nombre":"BAD BOY COBALT","casa":"Carolina Herrera","ml":"-","proveedor":"Upper Prestige","costo":415000.0,"precio":510000.0,"margen_bruto":95000,"margen_pct":0.1862745098},{"nombre":"BAD BOY COBALT ELIXIR","casa":"Carolina Herrera","ml":"-","proveedor":"Upper Prestige","costo":450000.0,"precio":520000.0,"margen_bruto":70000,"margen_pct":0.1346153846},{"nombre":"BAD BOY ELIXIR","casa":"Carolina Herrera","ml":"-","proveedor":"Upper Prestige","costo":490000.0,"precio":550000.0,"margen_bruto":60000,"margen_pct":0.1090909091},{"nombre":"BAD BOY LE PARFUM","casa":"Carolina Herrera","ml":"-","proveedor":"Upper Prestige","costo":435000.0,"precio":480000.0,"margen_bruto":45000,"margen_pct":0.09375},{"nombre":"CH","casa":"Carolina Herrera","ml":"-","proveedor":"Upper Prestige","costo":400000.0,"precio":450000.0,"margen_bruto":50000,"margen_pct":0.1111111111},{"nombre":"CH MEN","casa":"Carolina Herrera","ml":"-","proveedor":"Valkiria","costo":300000.0,"precio":400000.0,"margen_bruto":100000,"margen_pct":0.25},{"nombre":"GOOD GIRL","casa":"Carolina Herrera","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":480000.0,"margen_bruto":60000,"margen_pct":0.125},{"nombre":"GOOD GIRL BLUSH","casa":"Carolina Herrera","ml":"-","proveedor":"Upper Prestige","costo":490000.0,"precio":560000.0,"margen_bruto":70000,"margen_pct":0.125},{"nombre":"GOOD GIRL BLUSH ELIXIR","casa":"Carolina Herrera","ml":"-","proveedor":"Upper Prestige","costo":530000.0,"precio":590000.0,"margen_bruto":60000,"margen_pct":0.1016949153},{"nombre":"La Bomba","casa":"Carolina Herrera","ml":"80 ml","proveedor":"-","costo":450000.0,"precio":620000.0,"margen_bruto":170000,"margen_pct":0.2741935484},{"nombre":"VERY GOOD GIRL","casa":"Carolina Herrera","ml":"-","proveedor":"Upper Prestige","costo":485000.0,"precio":520000.0,"margen_bruto":35000,"margen_pct":0.06730769231},{"nombre":"VERY GOOD GIRL ELIXIR","casa":"Carolina Herrera","ml":"-","proveedor":"Upper Prestige","costo":535000.0,"precio":620000.0,"margen_bruto":85000,"margen_pct":0.1370967742},{"nombre":"DECLARATION","casa":"Cartier","ml":"-","proveedor":"Valkiria","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"AVENTUS","casa":"Creed","ml":"-","proveedor":"Upper Prestige","costo":1200000.0,"precio":1400000.0,"margen_bruto":200000,"margen_pct":0.1428571429},{"nombre":"AVENTUS COLOGNE","casa":"Creed","ml":"-","proveedor":"Upper Prestige","costo":1100000.0,"precio":1200000.0,"margen_bruto":100000,"margen_pct":0.08333333333},{"nombre":"AVENTUS FOR HER","casa":"Creed","ml":"-","proveedor":"Upper Prestige","costo":1200000.0,"precio":1400000.0,"margen_bruto":200000,"margen_pct":0.1428571429},{"nombre":"HIMALAYA","casa":"Creed","ml":"-","proveedor":"Upper Prestige","costo":1000000.0,"precio":1100000.0,"margen_bruto":100000,"margen_pct":0.09090909091},{"nombre":"ORIGINAL SANTAL","casa":"Creed","ml":"-","proveedor":"Upper Prestige","costo":1000000.0,"precio":1100000.0,"margen_bruto":100000,"margen_pct":0.09090909091},{"nombre":"SILVER MOUNTAIN WATER","casa":"Creed","ml":"-","proveedor":"Valkiria","costo":1120000.0,"precio":1150000.0,"margen_bruto":30000,"margen_pct":0.02608695652},{"nombre":"SPRING FLOWERS","casa":"Creed","ml":"-","proveedor":"Upper Prestige","costo":900000.0,"precio":1500000.0,"margen_bruto":600000,"margen_pct":0.4},{"nombre":"COOL WATER HOMBRE","casa":"Davidoff","ml":"-","proveedor":"Upper Prestige","costo":140000.0,"precio":170000.0,"margen_bruto":30000,"margen_pct":0.1764705882},{"nombre":"COOL WATER MUJER","casa":"Davidoff","ml":"-","proveedor":"Upper Prestige","costo":140000.0,"precio":170000.0,"margen_bruto":30000,"margen_pct":0.1764705882},{"nombre":"ALMA DEL MAR","casa":"Devier","ml":"-","proveedor":"Upper Prestige","costo":320000.0,"precio":440000.0,"margen_bruto":120000,"margen_pct":0.2727272727},{"nombre":"AMBER ARABIAN","casa":"Devier","ml":"-","proveedor":"Valkiria","costo":300000.0,"precio":440000.0,"margen_bruto":140000,"margen_pct":0.3181818182},{"nombre":"AURORA PACIFIC","casa":"Devier","ml":"-","proveedor":"Upper Prestige","costo":320000.0,"precio":440000.0,"margen_bruto":120000,"margen_pct":0.2727272727},{"nombre":"BLACK RELIGION","casa":"Devier","ml":"-","proveedor":"Upper Prestige","costo":320000.0,"precio":440000.0,"margen_bruto":120000,"margen_pct":0.2727272727},{"nombre":"FORGIVE US","casa":"Devier","ml":"-","proveedor":"Upper Prestige","costo":320000.0,"precio":440000.0,"margen_bruto":120000,"margen_pct":0.2727272727},{"nombre":"SANDAL OUD","casa":"Devier","ml":"-","proveedor":"Valkiria","costo":300000.0,"precio":440000.0,"margen_bruto":140000,"margen_pct":0.3181818182},{"nombre":"SINFONIA 21","casa":"Devier","ml":"-","proveedor":"Upper Prestige","costo":320000.0,"precio":440000.0,"margen_bruto":120000,"margen_pct":0.2727272727},{"nombre":"STRONG AS METAL","casa":"Devier","ml":"-","proveedor":"Upper Prestige","costo":320000.0,"precio":440000.0,"margen_bruto":120000,"margen_pct":0.2727272727},{"nombre":"Miss Dior","casa":"Dior","ml":"100ml","proveedor":"Upper Prestige","costo":650000.0,"precio":745000.0,"margen_bruto":95000,"margen_pct":0.1275167785},{"nombre":"Sauvage EDP","casa":"Dior","ml":"100ml","proveedor":"Upper Prestige","costo":600000.0,"precio":670000.0,"margen_bruto":70000,"margen_pct":0.1044776119},{"nombre":"Sauvage Elixir","casa":"Dior","ml":"-","proveedor":"Upper Prestige","costo":900000.0,"precio":1100000.0,"margen_bruto":200000,"margen_pct":0.1818181818},{"nombre":"King","casa":"Dolce Gabbana","ml":"100 ml","proveedor":"-","costo":220000.0,"precio":320000.0,"margen_bruto":100000,"margen_pct":0.3125},{"nombre":"Light Blue Her","casa":"Dolce Gabbana","ml":"100 ml","proveedor":"Valkiria","costo":250000.0,"precio":360000.0,"margen_bruto":110000,"margen_pct":0.3055555556},{"nombre":"Light Blue Him","casa":"Dolce Gabbana","ml":"100 ml","proveedor":"Valkiria","costo":235000.0,"precio":400000.0,"margen_bruto":165000,"margen_pct":0.4125},{"nombre":"Queen","casa":"Dolce Gabbana","ml":"100 ml","proveedor":"-","costo":270000.0,"precio":350000.0,"margen_bruto":80000,"margen_pct":0.2285714286},{"nombre":"NITRO RED","casa":"Dumont","ml":"-","proveedor":"Valkiria","costo":155000.0,"precio":240000.0,"margen_bruto":85000,"margen_pct":0.3541666667},{"nombre":"NITRO RED INTENSELY","casa":"Dumont","ml":"-","proveedor":"Valkiria","costo":190000.0,"precio":270000.0,"margen_bruto":80000,"margen_pct":0.2962962963},{"nombre":"FIRENZE","casa":"Emmir Milano","ml":"-","proveedor":"Upper Prestige","costo":440000.0,"precio":600000.0,"margen_bruto":160000,"margen_pct":0.2666666667},{"nombre":"GENOVA","casa":"Emmir Milano","ml":"-","proveedor":"Upper Prestige","costo":440000.0,"precio":600000.0,"margen_bruto":160000,"margen_pct":0.2666666667},{"nombre":"KING DE LARY","casa":"Emmir Milano","ml":"-","proveedor":"Upper Prestige","costo":440000.0,"precio":600000.0,"margen_bruto":160000,"margen_pct":0.2666666667},{"nombre":"MILANO","casa":"Emmir Milano","ml":"-","proveedor":"Upper Prestige","costo":440000.0,"precio":600000.0,"margen_bruto":160000,"margen_pct":0.2666666667},{"nombre":"PALERMO","casa":"Emmir Milano","ml":"-","proveedor":"Upper Prestige","costo":440000.0,"precio":600000.0,"margen_bruto":160000,"margen_pct":0.2666666667},{"nombre":"ROMA","casa":"Emmir Milano","ml":"-","proveedor":"Upper Prestige","costo":440000.0,"precio":600000.0,"margen_bruto":160000,"margen_pct":0.2666666667},{"nombre":"VENEZIA","casa":"Emmir Milano","ml":"-","proveedor":"Upper Prestige","costo":440000.0,"precio":600000.0,"margen_bruto":160000,"margen_pct":0.2666666667},{"nombre":"VERONA","casa":"Emmir Milano","ml":"-","proveedor":"Upper Prestige","costo":440000.0,"precio":600000.0,"margen_bruto":160000,"margen_pct":0.2666666667},{"nombre":"CAPTCHA 36","casa":"Emper","ml":"-","proveedor":"Valkiria","costo":130000.0,"precio":200000.0,"margen_bruto":70000,"margen_pct":0.35},{"nombre":"STALLION 53","casa":"Emper","ml":"-","proveedor":"Valkiria","costo":95000.0,"precio":170000.0,"margen_bruto":75000,"margen_pct":0.4411764706},{"nombre":"LIQUID BRUN","casa":"French Avenue","ml":"-","proveedor":"Valkiria","costo":170000.0,"precio":260000.0,"margen_bruto":90000,"margen_pct":0.3461538462},{"nombre":"VULCAN FEU","casa":"French Avenue","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":300000.0,"margen_bruto":90000,"margen_pct":0.3},{"nombre":"ANGEL DUST","casa":"Fugazzi","ml":"-","proveedor":"Upper Prestige","costo":640000.0,"precio":800000.0,"margen_bruto":160000,"margen_pct":0.2},{"nombre":"CASH FLOWER","casa":"Fugazzi","ml":"-","proveedor":"Upper Prestige","costo":640000.0,"precio":750000.0,"margen_bruto":110000,"margen_pct":0.1466666667},{"nombre":"GOUDH","casa":"Fugazzi","ml":"-","proveedor":"Upper Prestige","costo":640000.0,"precio":750000.0,"margen_bruto":110000,"margen_pct":0.1466666667},{"nombre":"ORANGE CRUSH","casa":"Fugazzi","ml":"-","proveedor":"Upper Prestige","costo":640000.0,"precio":750000.0,"margen_bruto":110000,"margen_pct":0.1466666667},{"nombre":"PASSIONFROUDH","casa":"Fugazzi","ml":"-","proveedor":"Upper Prestige","costo":640000.0,"precio":750000.0,"margen_bruto":110000,"margen_pct":0.1466666667},{"nombre":"POMEGRANOUDH","casa":"Fugazzi","ml":"-","proveedor":"Upper Prestige","costo":640000.0,"precio":750000.0,"margen_bruto":110000,"margen_pct":0.1466666667},{"nombre":"SUGGARDADDY","casa":"Fugazzi","ml":"-","proveedor":"Upper Prestige","costo":640000.0,"precio":750000.0,"margen_bruto":110000,"margen_pct":0.1466666667},{"nombre":"VANILLA HAZE","casa":"Fugazzi","ml":"-","proveedor":"Upper Prestige","costo":640000.0,"precio":750000.0,"margen_bruto":110000,"margen_pct":0.1466666667},{"nombre":"ACQUA DI GIO EDT ","casa":"Giorgio Armani","ml":"100ml","proveedor":"Valkiria","costo":350000.0,"precio":500000.0,"margen_bruto":150000,"margen_pct":0.3},{"nombre":"ACQUA DI GIO PARFUM","casa":"Giorgio Armani","ml":"-","proveedor":"Upper Prestige","costo":null,"precio":null,"margen_bruto":0,"margen_pct":0.0},{"nombre":"ACQUA DI GIO PROFONDO","casa":"Giorgio Armani","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":510000.0,"margen_bruto":90000,"margen_pct":0.1764705882},{"nombre":"ACQUA DI GIO PROFONDO PARFUM","casa":"Giorgio Armani","ml":"-","proveedor":"Upper Prestige","costo":null,"precio":null,"margen_bruto":0,"margen_pct":0.0},{"nombre":"STRONGER WITH YOU","casa":"Giorgio Armani","ml":"-","proveedor":"Upper Prestige","costo":340000.0,"precio":410000.0,"margen_bruto":70000,"margen_pct":0.1707317073},{"nombre":"STRONGER WITH YOU ABSOLUTELY","casa":"Giorgio Armani","ml":"-","proveedor":"Upper Prestige","costo":450000.0,"precio":550000.0,"margen_bruto":100000,"margen_pct":0.1818181818},{"nombre":"STRONGER WITH YOU INTENSELY","casa":"Giorgio Armani","ml":"-","proveedor":"Upper Prestige","costo":450000.0,"precio":550000.0,"margen_bruto":100000,"margen_pct":0.1818181818},{"nombre":"INEBRIANTE","casa":"Hinode","ml":"-","proveedor":"Upper Prestige","costo":180000.0,"precio":210000.0,"margen_bruto":30000,"margen_pct":0.1428571429},{"nombre":"BOOTLED UNLIMITED","casa":"Hugo Boss","ml":"-","proveedor":"Valkiria","costo":220000.0,"precio":310000.0,"margen_bruto":90000,"margen_pct":0.2903225806},{"nombre":"BOTTLED NIGHT","casa":"Hugo Boss","ml":"-","proveedor":"Upper Prestige","costo":240000.0,"precio":300000.0,"margen_bruto":60000,"margen_pct":0.2},{"nombre":"BOTTLED TONIC","casa":"Hugo Boss","ml":"-","proveedor":"Upper Prestige","costo":220000.0,"precio":310000.0,"margen_bruto":90000,"margen_pct":0.2903225806},{"nombre":"IN MOTION","casa":"Hugo Boss","ml":"-","proveedor":"Upper Prestige","costo":170000.0,"precio":210000.0,"margen_bruto":40000,"margen_pct":0.1904761905},{"nombre":"Il Arte","casa":"Ilmin","ml":"30 ml","proveedor":"Upper Prestige","costo":400000.0,"precio":510000.0,"margen_bruto":110000,"margen_pct":0.2156862745},{"nombre":"IL BEE","casa":"Ilmin","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":520000.0,"margen_bruto":100000,"margen_pct":0.1923076923},{"nombre":"IL BORDEAUX","casa":"Ilmin","ml":"-","proveedor":"Valkiria","costo":400000.0,"precio":520000.0,"margen_bruto":120000,"margen_pct":0.2307692308},{"nombre":"IL DOLCE","casa":"Ilmin","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":520000.0,"margen_bruto":100000,"margen_pct":0.1923076923},{"nombre":"Il Ego","casa":"Ilmin","ml":"30 ml","proveedor":"Valkiria","costo":410000.0,"precio":520000.0,"margen_bruto":110000,"margen_pct":0.2115384615},{"nombre":"Il Erotique","casa":"Ilmin","ml":"30 ml","proveedor":"Valkiria","costo":400000.0,"precio":520000.0,"margen_bruto":120000,"margen_pct":0.2307692308},{"nombre":"IL FEMME","casa":"Ilmin","ml":"-","proveedor":"Valkiria","costo":395000.0,"precio":520000.0,"margen_bruto":125000,"margen_pct":0.2403846154},{"nombre":"IL KAKUNO","casa":"Ilmin","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":520000.0,"margen_bruto":100000,"margen_pct":0.1923076923},{"nombre":"IL LONVE","casa":"Ilmin","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":520000.0,"margen_bruto":100000,"margen_pct":0.1923076923},{"nombre":"IL MEXICO","casa":"Ilmin","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":520000.0,"margen_bruto":100000,"margen_pct":0.1923076923},{"nombre":"IL MONASTERY I","casa":"Ilmin","ml":"-","proveedor":"Upper Prestige","costo":550000.0,"precio":650000.0,"margen_bruto":100000,"margen_pct":0.1538461538},{"nombre":"IL MONASTERY II","casa":"Ilmin","ml":"-","proveedor":"Upper Prestige","costo":550000.0,"precio":650000.0,"margen_bruto":100000,"margen_pct":0.1538461538},{"nombre":"IL MONASTERY III","casa":"Ilmin","ml":"-","proveedor":"Upper Prestige","costo":550000.0,"precio":650000.0,"margen_bruto":100000,"margen_pct":0.1538461538},{"nombre":"IL NAVISSI","casa":"Ilmin","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":520000.0,"margen_bruto":100000,"margen_pct":0.1923076923},{"nombre":"IL OOMPH","casa":"Ilmin","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":520000.0,"margen_bruto":100000,"margen_pct":0.1923076923},{"nombre":"Il Roso","casa":"Ilmin","ml":"30 ml","proveedor":"Upper Prestige","costo":400000.0,"precio":510000.0,"margen_bruto":110000,"margen_pct":0.2156862745},{"nombre":"IL SATIVA","casa":"Ilmin","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":520000.0,"margen_bruto":100000,"margen_pct":0.1923076923},{"nombre":"IL SEXUEL","casa":"Ilmin","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":520000.0,"margen_bruto":100000,"margen_pct":0.1923076923},{"nombre":"IL SNOB","casa":"Ilmin","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":520000.0,"margen_bruto":100000,"margen_pct":0.1923076923},{"nombre":"IL VITA","casa":"Ilmin","ml":"-","proveedor":"Upper Prestige","costo":500000.0,"precio":650000.0,"margen_bruto":150000,"margen_pct":0.2307692308},{"nombre":"IL VOSS","casa":"Ilmin","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":520000.0,"margen_bruto":100000,"margen_pct":0.1923076923},{"nombre":"LE BEAU EDT ","casa":"Jean Paul Gaultier","ml":"-","proveedor":"Upper Prestige","costo":290000.0,"precio":380000.0,"margen_bruto":90000,"margen_pct":0.2368421053},{"nombre":"LE BEAU EDT ","casa":"Jean Paul Gaultier","ml":"-","proveedor":"Upper Prestige","costo":380000.0,"precio":470000.0,"margen_bruto":90000,"margen_pct":0.1914893617},{"nombre":"LE BEAU FLOWER EDITION ","casa":"Jean Paul Gaultier","ml":"125ml","proveedor":"Upper Prestige","costo":null,"precio":null,"margen_bruto":0,"margen_pct":0.0},{"nombre":"LE BEAU LE PARFUM ","casa":"Jean Paul Gaultier","ml":"75ml","proveedor":"Upper Prestige","costo":310000.0,"precio":390000.0,"margen_bruto":80000,"margen_pct":0.2051282051},{"nombre":"LE BEAU LE PARFUM ","casa":"Jean Paul Gaultier","ml":"125ml","proveedor":"Upper Prestige","costo":420000.0,"precio":510000.0,"margen_bruto":90000,"margen_pct":0.1764705882},{"nombre":"LE BEAU PARADISE GARDEN","casa":"Jean Paul Gaultier","ml":"75ml","proveedor":"Upper Prestige","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"LE BEAU PARADISE GARDEN ","casa":"Jean Paul Gaultier","ml":"125ml","proveedor":"Upper Prestige","costo":420000.0,"precio":510000.0,"margen_bruto":90000,"margen_pct":0.1764705882},{"nombre":"LE MALE 200 EDT","casa":"Jean Paul Gaultier","ml":"-","proveedor":"Upper Prestige","costo":440000.0,"precio":520000.0,"margen_bruto":80000,"margen_pct":0.1538461538},{"nombre":"LE MALE ELIXIR ","casa":"Jean Paul Gaultier","ml":"75ml","proveedor":"Upper Prestige","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"LE MALE ELIXIR ","casa":"Jean Paul Gaultier","ml":"125ml","proveedor":"Upper Prestige","costo":420000.0,"precio":510000.0,"margen_bruto":90000,"margen_pct":0.1764705882},{"nombre":"LE MALE ELIXIR ABSOLUT ","casa":"Jean Paul Gaultier","ml":"75ml","proveedor":"Upper Prestige","costo":320000.0,"precio":410000.0,"margen_bruto":90000,"margen_pct":0.2195121951},{"nombre":"LE MALE ELIXIR ABSOLUT ","casa":"Jean Paul Gaultier","ml":"125ml","proveedor":"Upper Prestige","costo":430000.0,"precio":515000.0,"margen_bruto":85000,"margen_pct":0.1650485437},{"nombre":"LE MALE LE PARFUM ","casa":"Jean Paul Gaultier","ml":"75ml","proveedor":"Upper Prestige","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"LE MALE LE PARFUM ","casa":"Jean Paul Gaultier","ml":"125ml","proveedor":"Upper Prestige","costo":420000.0,"precio":510000.0,"margen_bruto":90000,"margen_pct":0.1764705882},{"nombre":"SCANDAL ABSOLUTE FOR HER","casa":"Jean Paul Gaultier","ml":"-","proveedor":"Upper Prestige","costo":410000.0,"precio":490000.0,"margen_bruto":80000,"margen_pct":0.1632653061},{"nombre":"SCANDAL FOR HER","casa":"Jean Paul Gaultier","ml":"-","proveedor":"Upper Prestige","costo":380000.0,"precio":450000.0,"margen_bruto":70000,"margen_pct":0.1555555556},{"nombre":"SCANDAL INTENSE FOR HER","casa":"Jean Paul Gaultier","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":510000.0,"margen_bruto":90000,"margen_pct":0.1764705882},{"nombre":"SCANDAL INTENSE POUR HOMME","casa":"Jean Paul Gaultier","ml":"-","proveedor":"Upper Prestige","costo":490000.0,"precio":550000.0,"margen_bruto":60000,"margen_pct":0.1090909091},{"nombre":"SCANDAL LE PARFUM FOR HER","casa":"Jean Paul Gaultier","ml":"-","proveedor":"Upper Prestige","costo":null,"precio":null,"margen_bruto":0,"margen_pct":0.0},{"nombre":"SCANDAL LE PARFUM POUR HOMME","casa":"Jean Paul Gaultier","ml":"-","proveedor":"Upper Prestige","costo":430000.0,"precio":515000.0,"margen_bruto":85000,"margen_pct":0.1650485437},{"nombre":"SCANDAL POUR HOMME","casa":"Jean Paul Gaultier","ml":"-","proveedor":"Upper Prestige","costo":380000.0,"precio":450000.0,"margen_bruto":70000,"margen_pct":0.1555555556},{"nombre":"ULTRA MALE ","casa":"Jean Paul Gaultier","ml":"125ml","proveedor":"Upper Prestige","costo":420000.0,"precio":510000.0,"margen_bruto":90000,"margen_pct":0.1764705882},{"nombre":"GAME OF SPADES BID","casa":"Jo Milano","ml":"-","proveedor":"Upper Prestige","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"GAME OF SPADES BONUS","casa":"Jo Milano","ml":"-","proveedor":"Upper Prestige","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"GAME OF SPADES BOSTON","casa":"Jo Milano","ml":"-","proveedor":"Upper Prestige","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"GAME OF SPADES DOBLE BONUS","casa":"Jo Milano","ml":"-","proveedor":"Upper Prestige","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"GAME OF SPADES EMERALD","casa":"Jo Milano","ml":"-","proveedor":"Upper Prestige","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"GAME OF SPADES FULL HOUSE","casa":"Jo Milano","ml":"-","proveedor":"Upper Prestige","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"GAME OF SPADES PLATINUM","casa":"Jo Milano","ml":"-","proveedor":"Upper Prestige","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"GAME OF SPADES ROUGE","casa":"Jo Milano","ml":"-","proveedor":"Upper Prestige","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"GAME OF SPADES ROYALE","casa":"Jo Milano","ml":"-","proveedor":"Upper Prestige","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"GAME OF SPADES WILCARD","casa":"Jo Milano","ml":"-","proveedor":"Upper Prestige","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"GAME OF SPADES WIN","casa":"Jo Milano","ml":"-","proveedor":"Upper Prestige","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"EMIR","casa":"Korbaj","ml":"-","proveedor":"Upper Prestige","costo":320000.0,"precio":420000.0,"margen_bruto":100000,"margen_pct":0.2380952381},{"nombre":"JADE ROYALE","casa":"Korbaj","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":490000.0,"margen_bruto":70000,"margen_pct":0.1428571429},{"nombre":"MUSKY SIGNATURE","casa":"Korbaj","ml":"-","proveedor":"Upper Prestige","costo":320000.0,"precio":420000.0,"margen_bruto":100000,"margen_pct":0.2380952381},{"nombre":"MYSTIQUE","casa":"Korbaj","ml":"-","proveedor":"Upper Prestige","costo":320000.0,"precio":420000.0,"margen_bruto":100000,"margen_pct":0.2380952381},{"nombre":"OUD FOR YOU","casa":"Korbaj","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":490000.0,"margen_bruto":70000,"margen_pct":0.1428571429},{"nombre":"ROSE SANDS","casa":"Korbaj","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":490000.0,"margen_bruto":70000,"margen_pct":0.1428571429},{"nombre":"SCARLET AMBER","casa":"Korbaj","ml":"-","proveedor":"Upper Prestige","costo":420000.0,"precio":490000.0,"margen_bruto":70000,"margen_pct":0.1428571429},{"nombre":"TOXIC DESIRE","casa":"Korbaj","ml":"-","proveedor":"Upper Prestige","costo":310000.0,"precio":400000.0,"margen_bruto":90000,"margen_pct":0.225},{"nombre":"BLANC EDP","casa":"Lacoste","ml":"-","proveedor":"Valkiria","costo":200000.0,"precio":290000.0,"margen_bruto":90000,"margen_pct":0.3103448276},{"nombre":"BLANC EDT","casa":"Lacoste","ml":"-","proveedor":"Valkiria","costo":200000.0,"precio":290000.0,"margen_bruto":90000,"margen_pct":0.3103448276},{"nombre":"ESSENTIAL","casa":"Lacoste","ml":"-","proveedor":"Upper Prestige","costo":180000.0,"precio":230000.0,"margen_bruto":50000,"margen_pct":0.2173913043},{"nombre":"LACOSTE RED","casa":"Lacoste","ml":"-","proveedor":"Upper Prestige","costo":190000.0,"precio":280000.0,"margen_bruto":90000,"margen_pct":0.3214285714},{"nombre":"LA VIDA ES BELLA","casa":"Lancome","ml":"-","proveedor":"Upper Prestige","costo":470000.0,"precio":530000.0,"margen_bruto":60000,"margen_pct":0.1132075472},{"nombre":"AFEEF","casa":"Lattafa","ml":"-","proveedor":"Valkiria","costo":185000.0,"precio":285000.0,"margen_bruto":100000,"margen_pct":0.350877193},{"nombre":"AJWAD","casa":"Lattafa","ml":"-","proveedor":"Valkiria","costo":110000.0,"precio":190000.0,"margen_bruto":80000,"margen_pct":0.4210526316},{"nombre":"AJWAD PINK","casa":"Lattafa","ml":"-","proveedor":"Valkiria","costo":110000.0,"precio":190000.0,"margen_bruto":80000,"margen_pct":0.4210526316},{"nombre":"AL NOBLE AMEER","casa":"Lattafa","ml":"-","proveedor":"Upper Prestige","costo":120000.0,"precio":205000.0,"margen_bruto":85000,"margen_pct":0.4146341463},{"nombre":"AL NOBLE SAFEER","casa":"Lattafa","ml":"-","proveedor":"Upper Prestige","costo":120000.0,"precio":205000.0,"margen_bruto":85000,"margen_pct":0.4146341463},{"nombre":"Al Oud Amethyst","casa":"Lattafa","ml":"100 ml","proveedor":"Valkiria","costo":110000.0,"precio":175000.0,"margen_bruto":65000,"margen_pct":0.3714285714},{"nombre":"Al Oud For Glory","casa":"Lattafa","ml":"100 ml","proveedor":"Valkiria","costo":110000.0,"precio":170000.0,"margen_bruto":60000,"margen_pct":0.3529411765},{"nombre":"Al Oud Honor & Glory","casa":"Lattafa","ml":"100 ml","proveedor":"Valkiria","costo":125000.0,"precio":185000.0,"margen_bruto":60000,"margen_pct":0.3243243243},{"nombre":"Al Oud Sublime","casa":"Lattafa","ml":"100 ml","proveedor":"Valkiria","costo":130000.0,"precio":190000.0,"margen_bruto":60000,"margen_pct":0.3157894737},{"nombre":"AL QIAM GOLD","casa":"Lattafa","ml":"-","proveedor":"Valkiria","costo":140000.0,"precio":195000.0,"margen_bruto":55000,"margen_pct":0.2820512821},{"nombre":"AL QUIAM SILVER","casa":"Lattafa","ml":"-","proveedor":"Valkiria","costo":130000.0,"precio":220000.0,"margen_bruto":90000,"margen_pct":0.4090909091},{"nombre":"ART OF UNIVERSE","casa":"Lattafa","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":280000.0,"margen_bruto":70000,"margen_pct":0.25},{"nombre":"Asad","casa":"Lattafa","ml":"100 ml","proveedor":"Valkiria","costo":120000.0,"precio":170000.0,"margen_bruto":50000,"margen_pct":0.2941176471},{"nombre":"Asad Bourbon","casa":"Lattafa","ml":"-","proveedor":"Valkiria","costo":140000.0,"precio":230000.0,"margen_bruto":90000,"margen_pct":0.3913043478},{"nombre":"Asad Elixir","casa":"Lattafa","ml":"-","proveedor":"Valkiria","costo":175000.0,"precio":250000.0,"margen_bruto":75000,"margen_pct":0.3},{"nombre":"Asad Zanzibar","casa":"Lattafa","ml":"-","proveedor":"Upper Prestige","costo":140000.0,"precio":200000.0,"margen_bruto":60000,"margen_pct":0.3},{"nombre":"ATLAS","casa":"Lattafa","ml":"-","proveedor":"Valkiria","costo":165000.0,"precio":240000.0,"margen_bruto":75000,"margen_pct":0.3125},{"nombre":"Eclaire","casa":"Lattafa","ml":"100 ml","proveedor":"Valkiria","costo":135000.0,"precio":200000.0,"margen_bruto":65000,"margen_pct":0.325},{"nombre":"EMEER","casa":"Lattafa","ml":"-","proveedor":"Valkiria","costo":185000.0,"precio":240000.0,"margen_bruto":55000,"margen_pct":0.2291666667},{"nombre":"FAKHAR BLACK","casa":"Lattafa","ml":"-","proveedor":"Upper Prestige","costo":130000.0,"precio":200000.0,"margen_bruto":70000,"margen_pct":0.35},{"nombre":"FAKHAR ROSE","casa":"Lattafa","ml":"-","proveedor":"Valkiria","costo":125000.0,"precio":190000.0,"margen_bruto":65000,"margen_pct":0.3421052632},{"nombre":"HAYA","casa":"Lattafa","ml":"-","proveedor":"Upper Prestige","costo":140000.0,"precio":200000.0,"margen_bruto":60000,"margen_pct":0.3},{"nombre":"HER CONFESSION","casa":"Lattafa","ml":"-","proveedor":"Upper Prestige","costo":180000.0,"precio":260000.0,"margen_bruto":80000,"margen_pct":0.3076923077},{"nombre":"HIS CONFESSION","casa":"Lattafa","ml":"-","proveedor":"Upper Prestige","costo":180000.0,"precio":250000.0,"margen_bruto":70000,"margen_pct":0.28},{"nombre":"Khamrah","casa":"Lattafa","ml":"100 ml","proveedor":"Valkiria","costo":135000.0,"precio":190000.0,"margen_bruto":55000,"margen_pct":0.2894736842},{"nombre":"Khamrah Dunkhan","casa":"Lattafa","ml":"-","proveedor":"Valkiria","costo":135000.0,"precio":210000.0,"margen_bruto":75000,"margen_pct":0.3571428571},{"nombre":"Khamrah Qahwa","casa":"Lattafa","ml":"100 ml","proveedor":"-","costo":140000.0,"precio":190000.0,"margen_bruto":50000,"margen_pct":0.2631578947},{"nombre":"MAYAR","casa":"Lattafa","ml":"-","proveedor":"Valkiria","costo":120000.0,"precio":200000.0,"margen_bruto":80000,"margen_pct":0.4},{"nombre":"MAYAR CHERRY INTENSE","casa":"Lattafa","ml":"-","proveedor":"Valkiria","costo":100000.0,"precio":230000.0,"margen_bruto":130000,"margen_pct":0.5652173913},{"nombre":"MAYAR NATURAL INTENSE","casa":"Lattafa","ml":"-","proveedor":"Valkiria","costo":100000.0,"precio":230000.0,"margen_bruto":130000,"margen_pct":0.5652173913},{"nombre":"MUSAMAN WHITE INTENSE","casa":"Lattafa","ml":"-","proveedor":"Upper Prestige","costo":200000.0,"precio":270000.0,"margen_bruto":70000,"margen_pct":0.2592592593},{"nombre":"NEBRAS","casa":"Lattafa","ml":"-","proveedor":"Valkiria","costo":130000.0,"precio":200000.0,"margen_bruto":70000,"margen_pct":0.35},{"nombre":"NOBLE BLUSH","casa":"Lattafa","ml":"-","proveedor":"Upper Prestige","costo":140000.0,"precio":200000.0,"margen_bruto":60000,"margen_pct":0.3},{"nombre":"QAED AL FURSAN","casa":"Lattafa","ml":"-","proveedor":"Upper Prestige","costo":100000.0,"precio":170000.0,"margen_bruto":70000,"margen_pct":0.4117647059},{"nombre":"RAVE NOW WOMEN","casa":"Lattafa","ml":"-","proveedor":"Upper Prestige","costo":120000.0,"precio":180000.0,"margen_bruto":60000,"margen_pct":0.3333333333},{"nombre":"SHAHEEN GOLD","casa":"Lattafa","ml":"-","proveedor":"Upper Prestige","costo":170000.0,"precio":230000.0,"margen_bruto":60000,"margen_pct":0.2608695652},{"nombre":"VINTAGE RADIO","casa":"Lattafa","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":260000.0,"margen_bruto":50000,"margen_pct":0.1923076923},{"nombre":"Yara","casa":"Lattafa","ml":"100 ml","proveedor":"Valkiria","costo":120000.0,"precio":190000.0,"margen_bruto":70000,"margen_pct":0.3684210526},{"nombre":"Yara Candy","casa":"Lattafa","ml":"100 ml","proveedor":"Valkiria","costo":110000.0,"precio":180000.0,"margen_bruto":70000,"margen_pct":0.3888888889},{"nombre":"Yara Elixir","casa":"Lattafa","ml":"100 ml","proveedor":"Valkiria","costo":175000.0,"precio":250000.0,"margen_bruto":75000,"margen_pct":0.3},{"nombre":"SANTAL 33","casa":"Le Labo","ml":"-","proveedor":"Upper Prestige","costo":1300000.0,"precio":1520000.0,"margen_bruto":220000,"margen_pct":0.1447368421},{"nombre":"BLACK SEA","casa":"Lorenzo Pazzaglia","ml":"-","proveedor":"Upper Prestige","costo":680000.0,"precio":900000.0,"margen_bruto":220000,"margen_pct":0.2444444444},{"nombre":"EXTREME PASSION","casa":"Lorenzo Pazzaglia","ml":"-","proveedor":"Upper Prestige","costo":680000.0,"precio":900000.0,"margen_bruto":220000,"margen_pct":0.2444444444},{"nombre":"PASSION ROSE","casa":"Lorenzo Pazzaglia","ml":"-","proveedor":"Upper Prestige","costo":680000.0,"precio":900000.0,"margen_bruto":220000,"margen_pct":0.2444444444},{"nombre":"SEX SEA","casa":"Lorenzo Pazzaglia","ml":"-","proveedor":"Upper Prestige","costo":680000.0,"precio":900000.0,"margen_bruto":220000,"margen_pct":0.2444444444},{"nombre":"SUMMER HAMMER","casa":"Lorenzo Pazzaglia","ml":"-","proveedor":"Upper Prestige","costo":680000.0,"precio":900000.0,"margen_bruto":220000,"margen_pct":0.2444444444},{"nombre":"SUN GRIA","casa":"Lorenzo Pazzaglia","ml":"-","proveedor":"Upper Prestige","costo":680000.0,"precio":900000.0,"margen_bruto":220000,"margen_pct":0.2444444444},{"nombre":"AFTERNOON SWIM","casa":"Louis Vuitton","ml":"-","proveedor":"Valkiria","costo":1540000.0,"precio":1650000.0,"margen_bruto":110000,"margen_pct":0.06666666667},{"nombre":"ATTRAPE REVES","casa":"Louis Vuitton","ml":"-","proveedor":"Upper Prestige","costo":1600000.0,"precio":1700000.0,"margen_bruto":100000,"margen_pct":0.05882352941},{"nombre":"CITY OF STARS","casa":"Louis Vuitton","ml":"-","proveedor":"Upper Prestige","costo":1600000.0,"precio":1700000.0,"margen_bruto":100000,"margen_pct":0.05882352941},{"nombre":"ELVES","casa":"Louis Vuitton","ml":"-","proveedor":"Valkiria","costo":1540000.0,"precio":1650000.0,"margen_bruto":110000,"margen_pct":0.06666666667},{"nombre":"IMAGINATION","casa":"Louis Vuitton","ml":"-","proveedor":"Valkiria","costo":1540000.0,"precio":1650000.0,"margen_bruto":110000,"margen_pct":0.06666666667},{"nombre":"L'IMMENSITE","casa":"Louis Vuitton","ml":"-","proveedor":"Valkiria","costo":1540000.0,"precio":1650000.0,"margen_bruto":110000,"margen_pct":0.06666666667},{"nombre":"LOVERS","casa":"Louis Vuitton","ml":"-","proveedor":"Valkiria","costo":1540000.0,"precio":1650000.0,"margen_bruto":110000,"margen_pct":0.06666666667},{"nombre":"METEORE","casa":"Louis Vuitton","ml":"-","proveedor":"Valkiria","costo":1540000.0,"precio":1650000.0,"margen_bruto":110000,"margen_pct":0.06666666667},{"nombre":"OMBRE NOMADE","casa":"Louis Vuitton","ml":"-","proveedor":"Valkiria","costo":1950000.0,"precio":2100000.0,"margen_bruto":150000,"margen_pct":0.07142857143},{"nombre":"PACIFIC CHILL","casa":"Louis Vuitton","ml":"-","proveedor":"Valkiria","costo":1540000.0,"precio":1650000.0,"margen_bruto":110000,"margen_pct":0.06666666667},{"nombre":"Delilah","casa":"Maison Alhambra","ml":"(No especificado)","proveedor":"Valkiria","costo":110000.0,"precio":180000.0,"margen_bruto":70000,"margen_pct":0.3888888889},{"nombre":"IMMORTEL","casa":"Maison Alhambra","ml":"-","proveedor":"Valkiria","costo":135000.0,"precio":210000.0,"margen_bruto":75000,"margen_pct":0.3571428571},{"nombre":"JEAN LOWE NOIR","casa":"Maison Alhambra","ml":"-","proveedor":"Valkiria","costo":135000.0,"precio":210000.0,"margen_bruto":75000,"margen_pct":0.3571428571},{"nombre":"PERSEUS","casa":"Maison Alhambra","ml":"-","proveedor":"Upper Prestige","costo":120000.0,"precio":180000.0,"margen_bruto":60000,"margen_pct":0.3333333333},{"nombre":"REYNA","casa":"Maison Alhambra","ml":"-","proveedor":"Valkiria","costo":95000.0,"precio":170000.0,"margen_bruto":75000,"margen_pct":0.4411764706},{"nombre":"SCEPTRE MALACHITE","casa":"Maison Alhambra","ml":"-","proveedor":"Valkiria","costo":135000.0,"precio":210000.0,"margen_bruto":75000,"margen_pct":0.3571428571},{"nombre":"VIBE","casa":"Maison Alhambra","ml":"-","proveedor":"Valkiria","costo":160000.0,"precio":230000.0,"margen_bruto":70000,"margen_pct":0.3043478261},{"nombre":"CEDRAT BOISE","casa":"Mancera","ml":"-","proveedor":"Valkiria","costo":360000.0,"precio":470000.0,"margen_bruto":110000,"margen_pct":0.2340425532},{"nombre":"COCO VANILLE","casa":"Mancera","ml":"-","proveedor":"Upper Prestige","costo":400000.0,"precio":500000.0,"margen_bruto":100000,"margen_pct":0.2},{"nombre":"INSTANT CRUSH","casa":"Mancera","ml":"-","proveedor":"Valkiria","costo":395000.0,"precio":400000.0,"margen_bruto":5000,"margen_pct":0.0125},{"nombre":"INTENSE CEDRAT BOISE","casa":"Mancera","ml":"-","proveedor":"Valkiria","costo":360000.0,"precio":470000.0,"margen_bruto":110000,"margen_pct":0.2340425532},{"nombre":"RED TOBACCO","casa":"Mancera","ml":"-","proveedor":"Valkiria","costo":390000.0,"precio":400000.0,"margen_bruto":10000,"margen_pct":0.025},{"nombre":"ROSES VANILLE","casa":"Mancera","ml":"-","proveedor":"Valkiria","costo":385000.0,"precio":480000.0,"margen_bruto":95000,"margen_pct":0.1979166667},{"nombre":"SILVER BLUE","casa":"Mancera","ml":"-","proveedor":"Upper Prestige","costo":400000.0,"precio":510000.0,"margen_bruto":110000,"margen_pct":0.2156862745},{"nombre":"ADHARA","casa":"Matai","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":360000.0,"margen_bruto":150000,"margen_pct":0.4166666667},{"nombre":"AURA","casa":"Matai","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":360000.0,"margen_bruto":150000,"margen_pct":0.4166666667},{"nombre":"CELESTE","casa":"Matai","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":360000.0,"margen_bruto":150000,"margen_pct":0.4166666667},{"nombre":"KAIF","casa":"Matai","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":360000.0,"margen_bruto":150000,"margen_pct":0.4166666667},{"nombre":"MIRZA","casa":"Matai","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":360000.0,"margen_bruto":150000,"margen_pct":0.4166666667},{"nombre":"NASIM","casa":"Matai","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":360000.0,"margen_bruto":150000,"margen_pct":0.4166666667},{"nombre":"NOOR","casa":"Matai","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":360000.0,"margen_bruto":150000,"margen_pct":0.4166666667},{"nombre":"ORYX","casa":"Matai","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":360000.0,"margen_bruto":150000,"margen_pct":0.4166666667},{"nombre":"SABAH","casa":"Matai","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":360000.0,"margen_bruto":150000,"margen_pct":0.4166666667},{"nombre":"SAHARA","casa":"Matai","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":360000.0,"margen_bruto":150000,"margen_pct":0.4166666667},{"nombre":"ZENITH","casa":"Matai","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":360000.0,"margen_bruto":150000,"margen_pct":0.4166666667},{"nombre":"CRYSTAL SAFFRON","casa":"Matiere Premiere","ml":"-","proveedor":"Upper Prestige","costo":690000.0,"precio":810000.0,"margen_bruto":120000,"margen_pct":0.1481481481},{"nombre":"FALCON LEATHER","casa":"Matiere Premiere","ml":"-","proveedor":"Upper Prestige","costo":690000.0,"precio":810000.0,"margen_bruto":120000,"margen_pct":0.1481481481},{"nombre":"SANTAL AUSTRAL","casa":"Matiere Premiere","ml":"-","proveedor":"Upper Prestige","costo":690000.0,"precio":810000.0,"margen_bruto":120000,"margen_pct":0.1481481481},{"nombre":"VANILLA POWDER","casa":"Matiere Premiere","ml":"-","proveedor":"Upper Prestige","costo":690000.0,"precio":810000.0,"margen_bruto":120000,"margen_pct":0.1481481481},{"nombre":"VANILLA POWDER EXTRAIT","casa":"Matiere Premiere","ml":"-","proveedor":"Upper Prestige","costo":850000.0,"precio":1000000.0,"margen_bruto":150000,"margen_pct":0.15},{"nombre":"BEAST LOVE","casa":"Montale","ml":"-","proveedor":"Upper Prestige","costo":380000.0,"precio":500000.0,"margen_bruto":120000,"margen_pct":0.24},{"nombre":"CRAZY IN LOVE","casa":"Montale","ml":"-","proveedor":"Upper Prestige","costo":380000.0,"precio":500000.0,"margen_bruto":120000,"margen_pct":0.24},{"nombre":"Intense Cafe","casa":"Montale","ml":"(No especificado)","proveedor":"Upper Prestige","costo":380000.0,"precio":450000.0,"margen_bruto":70000,"margen_pct":0.1555555556},{"nombre":"INTENSE ROSES MUSK","casa":"Montale","ml":"-","proveedor":"Upper Prestige","costo":400000.0,"precio":510000.0,"margen_bruto":110000,"margen_pct":0.2156862745},{"nombre":"ROSES MUSK","casa":"Montale","ml":"-","proveedor":"Valkiria","costo":360000.0,"precio":480000.0,"margen_bruto":120000,"margen_pct":0.25},{"nombre":"SENSUAL INSTINCT","casa":"Montale","ml":"-","proveedor":"Upper Prestige","costo":380000.0,"precio":500000.0,"margen_bruto":120000,"margen_pct":0.24},{"nombre":"STARRY NIGHT","casa":"Montale","ml":"-","proveedor":"Upper Prestige","costo":380000.0,"precio":500000.0,"margen_bruto":120000,"margen_pct":0.24},{"nombre":"Starry Nights","casa":"Montale","ml":"(No especificado)","proveedor":"Upper Prestige","costo":380000.0,"precio":450000.0,"margen_bruto":70000,"margen_pct":0.1555555556},{"nombre":"Tonka","casa":"Montale","ml":"(No especificado)","proveedor":"-","costo":450000.0,"precio":520000.0,"margen_bruto":70000,"margen_pct":0.1346153846},{"nombre":"EMBLEM","casa":"Montblanc","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":260000.0,"margen_bruto":50000,"margen_pct":0.1923076923},{"nombre":"EXPLORER","casa":"Montblanc","ml":"-","proveedor":"Upper Prestige","costo":260000.0,"precio":300000.0,"margen_bruto":40000,"margen_pct":0.1333333333},{"nombre":"LEGEND","casa":"Montblanc","ml":"-","proveedor":"Valkiria","costo":175000.0,"precio":220000.0,"margen_bruto":45000,"margen_pct":0.2045454545},{"nombre":"LEGEND SPIRIT","casa":"Montblanc","ml":"-","proveedor":"Valkiria","costo":175000.0,"precio":220000.0,"margen_bruto":45000,"margen_pct":0.2045454545},{"nombre":"STARWALKER","casa":"Montblanc","ml":"-","proveedor":"Valkiria","costo":130000.0,"precio":180000.0,"margen_bruto":50000,"margen_pct":0.2777777778},{"nombre":"FRESH","casa":"Moschino","ml":"-","proveedor":"Valkiria","costo":155000.0,"precio":190000.0,"margen_bruto":35000,"margen_pct":0.1842105263},{"nombre":"FRESH PINK","casa":"Moschino","ml":"-","proveedor":"Valkiria","costo":170000.0,"precio":200000.0,"margen_bruto":30000,"margen_pct":0.15},{"nombre":"FUNNY","casa":"Moschino","ml":"-","proveedor":"Valkiria","costo":150000.0,"precio":200000.0,"margen_bruto":50000,"margen_pct":0.25},{"nombre":"I LOVE LOVE","casa":"Moschino","ml":"-","proveedor":"Valkiria","costo":190000.0,"precio":240000.0,"margen_bruto":50000,"margen_pct":0.2083333333},{"nombre":"Toy 2","casa":"Moschino","ml":"100 ml","proveedor":"Valkiria","costo":200000.0,"precio":260000.0,"margen_bruto":60000,"margen_pct":0.2307692308},{"nombre":"Toy 2 Bubble Gum","casa":"Moschino","ml":"100 ml","proveedor":"Upper Prestige","costo":220000.0,"precio":270000.0,"margen_bruto":50000,"margen_pct":0.1851851852},{"nombre":"Toy 2 pearl ","casa":"Moschino","ml":"100ml","proveedor":"Valkiria","costo":210000.0,"precio":300000.0,"margen_bruto":90000,"margen_pct":0.3},{"nombre":"Toy Boy 2","casa":"Moschino","ml":"100 ml","proveedor":"Upper Prestige","costo":220000.0,"precio":330000.0,"margen_bruto":110000,"margen_pct":0.3333333333},{"nombre":"VOYAGE","casa":"Nautica","ml":"-","proveedor":"Upper Prestige","costo":100000.0,"precio":110000.0,"margen_bruto":10000,"margen_pct":0.09090909091},{"nombre":"Amber Noir","casa":"Orientica","ml":"80ml","proveedor":"Upper Prestige","costo":300000.0,"precio":375000.0,"margen_bruto":75000,"margen_pct":0.2},{"nombre":"Amber Rouge","casa":"Orientica","ml":"80 ml","proveedor":"Valkiria","costo":285000.0,"precio":375000.0,"margen_bruto":90000,"margen_pct":0.24},{"nombre":"Oud Saffron","casa":"Orientica","ml":"80 ml","proveedor":"-","costo":300000.0,"precio":375000.0,"margen_bruto":75000,"margen_pct":0.2},{"nombre":"Royal Amber","casa":"Orientica","ml":"80 ml","proveedor":"Valkiria","costo":295000.0,"precio":375000.0,"margen_bruto":80000,"margen_pct":0.2133333333},{"nombre":"Royal Bleu","casa":"Orientica","ml":"80 ml","proveedor":"Valkiria","costo":280000.0,"precio":375000.0,"margen_bruto":95000,"margen_pct":0.2533333333},{"nombre":"VELVET GOLD","casa":"Orientica","ml":"-","proveedor":"Upper Prestige","costo":300000.0,"precio":390000.0,"margen_bruto":90000,"margen_pct":0.2307692308},{"nombre":"BLACK XS","casa":"Paco Rabanne","ml":"-","proveedor":"Upper Prestige","costo":290000.0,"precio":320000.0,"margen_bruto":30000,"margen_pct":0.09375},{"nombre":"FAME","casa":"Paco Rabanne","ml":"-","proveedor":"Upper Prestige","costo":400000.0,"precio":460000.0,"margen_bruto":60000,"margen_pct":0.1304347826},{"nombre":"FAME IN LOVE","casa":"Paco Rabanne","ml":"-","proveedor":"Upper Prestige","costo":430000.0,"precio":530000.0,"margen_bruto":100000,"margen_pct":0.1886792453},{"nombre":"Invictus","casa":"Paco Rabanne","ml":"(No especificado)","proveedor":"-","costo":330000.0,"precio":380000.0,"margen_bruto":50000,"margen_pct":0.1315789474},{"nombre":"One Million","casa":"Paco Rabanne","ml":"(No especificado)","proveedor":"-","costo":340000.0,"precio":380000.0,"margen_bruto":40000,"margen_pct":0.1052631579},{"nombre":"PHANTOM","casa":"Paco Rabanne","ml":"-","proveedor":"Upper Prestige","costo":400000.0,"precio":420000.0,"margen_bruto":20000,"margen_pct":0.04761904762},{"nombre":"PHANTOM ELIXIR","casa":"Paco Rabanne","ml":"-","proveedor":"Upper Prestige","costo":450000.0,"precio":570000.0,"margen_bruto":120000,"margen_pct":0.2105263158},{"nombre":"PHANTOM IN RED","casa":"Paco Rabanne","ml":"-","proveedor":"Upper Prestige","costo":430000.0,"precio":515000.0,"margen_bruto":85000,"margen_pct":0.1650485437},{"nombre":"PHANTOM INTENSE","casa":"Paco Rabanne","ml":"-","proveedor":"Upper Prestige","costo":450000.0,"precio":510000.0,"margen_bruto":60000,"margen_pct":0.1176470588},{"nombre":"PHANTOM PARFUM","casa":"Paco Rabanne","ml":"-","proveedor":"Upper Prestige","costo":400000.0,"precio":510000.0,"margen_bruto":110000,"margen_pct":0.2156862745},{"nombre":"LAYTON 125 ML","casa":"Parfums De Marly","ml":"-","proveedor":"Upper Prestige","costo":1100000.0,"precio":1200000.0,"margen_bruto":100000,"margen_pct":0.08333333333},{"nombre":"Hawas","casa":"Rasasi","ml":"100 ml","proveedor":"Valkiria","costo":150000.0,"precio":220000.0,"margen_bruto":70000,"margen_pct":0.3181818182},{"nombre":"Hawas Black","casa":"Rasasi","ml":"100ml","proveedor":"Upper Prestige","costo":240000.0,"precio":330000.0,"margen_bruto":90000,"margen_pct":0.2727272727},{"nombre":"Hawas Diva","casa":"Rasasi","ml":"100ml","proveedor":"Upper Prestige","costo":240000.0,"precio":330000.0,"margen_bruto":90000,"margen_pct":0.2727272727},{"nombre":"Hawas Fire","casa":"Rasasi","ml":"100ml","proveedor":"Upper Prestige","costo":240000.0,"precio":330000.0,"margen_bruto":90000,"margen_pct":0.2727272727},{"nombre":"TROPICAL","casa":"Rasasi","ml":"-","proveedor":"Upper Prestige","costo":230000.0,"precio":290000.0,"margen_bruto":60000,"margen_pct":0.2068965517},{"nombre":"AQUATICA","casa":"Rayhaan","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":270000.0,"margen_bruto":60000,"margen_pct":0.2222222222},{"nombre":"CRIMSОМ","casa":"Rayhaan","ml":"-","proveedor":"Upper Prestige","costo":170000.0,"precio":240000.0,"margen_bruto":70000,"margen_pct":0.2916666667},{"nombre":"DIVAINE","casa":"Rayhaan","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":270000.0,"margen_bruto":60000,"margen_pct":0.2222222222},{"nombre":"ELIXIR","casa":"Rayhaan","ml":"-","proveedor":"Upper Prestige","costo":170000.0,"precio":220000.0,"margen_bruto":50000,"margen_pct":0.2272727273},{"nombre":"FOR MEN","casa":"Swiss Arabian","ml":"-","proveedor":"Upper Prestige","costo":180000.0,"precio":230000.0,"margen_bruto":50000,"margen_pct":0.2173913043},{"nombre":"SHAGHAF OUD","casa":"Swiss Arabian","ml":"-","proveedor":"Upper Prestige","costo":180000.0,"precio":230000.0,"margen_bruto":50000,"margen_pct":0.2173913043},{"nombre":"KIDS BEAR","casa":"Tous","ml":"-","proveedor":"Valkiria","costo":135000.0,"precio":180000.0,"margen_bruto":45000,"margen_pct":0.25},{"nombre":"KIDS BOY","casa":"Tous","ml":"-","proveedor":"Valkiria","costo":135000.0,"precio":180000.0,"margen_bruto":45000,"margen_pct":0.25},{"nombre":"KIDS GIRL","casa":"Tous","ml":"-","proveedor":"Valkiria","costo":150000.0,"precio":180000.0,"margen_bruto":30000,"margen_pct":0.1666666667},{"nombre":"LOVE ME EDP","casa":"Tous","ml":"-","proveedor":"Upper Prestige","costo":270000.0,"precio":290000.0,"margen_bruto":20000,"margen_pct":0.06896551724},{"nombre":"Donna Born In Roma","casa":"Valentino","ml":"100 ml","proveedor":"Upper Prestige","costo":520000.0,"precio":640000.0,"margen_bruto":120000,"margen_pct":0.1875},{"nombre":"Uomo ","casa":"Valentino","ml":"100ml","proveedor":"Upper Prestige","costo":370000.0,"precio":490000.0,"margen_bruto":120000,"margen_pct":0.2448979592},{"nombre":"Uomo Born In Roma","casa":"Valentino","ml":"10ml","proveedor":"Upper Prestige","costo":440000.0,"precio":570000.0,"margen_bruto":130000,"margen_pct":0.2280701754},{"nombre":"Uomo Born In Roma Coral Fantasy","casa":"Valentino","ml":"100ml","proveedor":"Upper Prestige","costo":480000.0,"precio":600000.0,"margen_bruto":120000,"margen_pct":0.2},{"nombre":"Bright Crystal","casa":"Versace","ml":"90ml","proveedor":"Upper Prestige","costo":270000.0,"precio":310000.0,"margen_bruto":40000,"margen_pct":0.1290322581},{"nombre":"DYLAN PURPLE","casa":"Versace","ml":"-","proveedor":"Valkiria","costo":210000.0,"precio":340000.0,"margen_bruto":130000,"margen_pct":0.3823529412},{"nombre":"DYLAN TURQUOISE","casa":"Versace","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":340000.0,"margen_bruto":130000,"margen_pct":0.3823529412},{"nombre":"EROS ENERGY","casa":"Versace","ml":"-","proveedor":"Valkiria","costo":235000.0,"precio":380000.0,"margen_bruto":145000,"margen_pct":0.3815789474},{"nombre":"EROS FEMME EDP","casa":"Versace","ml":"-","proveedor":"Upper Prestige","costo":330000.0,"precio":390000.0,"margen_bruto":60000,"margen_pct":0.1538461538},{"nombre":"Eros Flame","casa":"Versace","ml":"100 ml","proveedor":"Valkiria","costo":260000.0,"precio":340000.0,"margen_bruto":80000,"margen_pct":0.2352941176},{"nombre":"EROS NAJIM","casa":"Versace","ml":"-","proveedor":"Valkiria","costo":235000.0,"precio":380000.0,"margen_bruto":145000,"margen_pct":0.3815789474},{"nombre":"Eros parfum","casa":"Versace","ml":"-","proveedor":"Valkiria","costo":235000.0,"precio":390000.0,"margen_bruto":155000,"margen_pct":0.3974358974},{"nombre":"MAN EAU FRAICHE","casa":"Versace","ml":"-","proveedor":"Upper Prestige","costo":210000.0,"precio":250000.0,"margen_bruto":40000,"margen_pct":0.16},{"nombre":"MAN EAU FRAICHE EXTREME","casa":"Versace","ml":"-","proveedor":"Valkiria","costo":240000.0,"precio":360000.0,"margen_bruto":120000,"margen_pct":0.3333333333},{"nombre":"Versense ","casa":"Versace","ml":"100 ml","proveedor":"Upper Prestige","costo":250000.0,"precio":270000.0,"margen_bruto":20000,"margen_pct":0.07407407407},{"nombre":"YELLOW DIAMOND","casa":"Versace","ml":"-","proveedor":"Upper Prestige","costo":280000.0,"precio":300000.0,"margen_bruto":20000,"margen_pct":0.06666666667},{"nombre":"AMBER MIRAGE","casa":"Voet","ml":"-","proveedor":"Upper Prestige","costo":250000.0,"precio":380000.0,"margen_bruto":130000,"margen_pct":0.3421052632},{"nombre":"AMBER SKIN","casa":"Voet","ml":"-","proveedor":"Upper Prestige","costo":250000.0,"precio":380000.0,"margen_bruto":130000,"margen_pct":0.3421052632},{"nombre":"NOCTURNE","casa":"Voet","ml":"-","proveedor":"Upper Prestige","costo":250000.0,"precio":380000.0,"margen_bruto":130000,"margen_pct":0.3421052632},{"nombre":"NOIR BLOSSOM","casa":"Voet","ml":"-","proveedor":"Upper Prestige","costo":250000.0,"precio":380000.0,"margen_bruto":130000,"margen_pct":0.3421052632},{"nombre":"PEARL OBSESSION","casa":"Voet","ml":"-","proveedor":"Upper Prestige","costo":250000.0,"precio":380000.0,"margen_bruto":130000,"margen_pct":0.3421052632},{"nombre":"VELVET FLAME","casa":"Voet","ml":"-","proveedor":"Upper Prestige","costo":250000.0,"precio":380000.0,"margen_bruto":130000,"margen_pct":0.3421052632},{"nombre":"ERBA PURA","casa":"Xerjoff","ml":"-","proveedor":"Upper Prestige","costo":930000.0,"precio":1150000.0,"margen_bruto":220000,"margen_pct":0.1913043478},{"nombre":"NAXOS","casa":"Xerjoff","ml":"-","proveedor":"Upper Prestige","costo":900000.0,"precio":1150000.0,"margen_bruto":250000,"margen_pct":0.2173913043},{"nombre":"You Are My Fire","casa":"Zakat","ml":"(No especificado)","proveedor":"Upper Prestige","costo":140000.0,"precio":1150000.0,"margen_bruto":1010000,"margen_pct":0.8782608696},{"nombre":"Z25","casa":"Zakat","ml":"-","proveedor":"Upper Prestige","costo":150000.0,"precio":230000.0,"margen_bruto":80000,"margen_pct":0.347826087},{"nombre":"Z28","casa":"Zakat","ml":"-","proveedor":"Upper Prestige","costo":150000.0,"precio":230000.0,"margen_bruto":80000,"margen_pct":0.347826087}];
+
+const fmt = n => n != null ? '$' + Math.round(n).toLocaleString('es-CO') : '—';
+const fmtPct = n => n != null ? (n * 100).toFixed(1) + '%' : '—';
+
+function provTag(p) {
+  if (!p || p === '-') return `<span class="tag-proveedor tag-none">—</span>`;
+  if (p.toLowerCase().includes('valkiria')) return `<span class="tag-proveedor tag-val">Valkiria</span>`;
+  if (p.toLowerCase().includes('upper')) return `<span class="tag-proveedor tag-up">Upper Prestige</span>`;
+  return `<span class="tag-proveedor tag-none">${p}</span>`;
+}
+
+function margenClass(pct) {
+  if (pct >= 0.3) return 'margen-high';
+  if (pct >= 0.15) return 'margen-mid';
+  return 'margen-low';
+}
+
+let filtered = [...DATA];
+let sortCol = 'nombre';
+let sortDir = 1;
+let activeProveedor = '';
+let activeMargen = '';
+
+function applyFilters() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  filtered = DATA.filter(r => {
+    const text = (r.nombre + ' ' + r.casa + ' ' + r.proveedor).toLowerCase();
+    if (q && !text.includes(q)) return false;
+    if (activeProveedor && !r.proveedor.toLowerCase().includes(activeProveedor.toLowerCase())) return false;
+    if (activeMargen === 'high' && r.margen_pct < 0.3) return false;
+    if (activeMargen === 'mid' && (r.margen_pct < 0.15 || r.margen_pct >= 0.3)) return false;
+    if (activeMargen === 'low' && r.margen_pct >= 0.15) return false;
+    return true;
+  });
+  filtered.sort((a, b) => {
+    let va = a[sortCol], vb = b[sortCol];
+    if (va == null) va = -Infinity;
+    if (vb == null) vb = -Infinity;
+    if (typeof va === 'string') return va.localeCompare(vb) * sortDir;
+    return (va - vb) * sortDir;
+  });
+  render();
+}
+
+function render() {
+  const tbody = document.getElementById('tableBody');
+  const empty = document.getElementById('emptyState');
+  const info = document.getElementById('resultsInfo');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    document.getElementById('emptyQuery').textContent = '"' + document.getElementById('searchInput').value + '"';
+    info.textContent = '';
+    return;
+  }
+
+  empty.style.display = 'none';
+  const q = document.getElementById('searchInput').value.trim();
+  info.innerHTML = q
+    ? `<b>${filtered.length}</b> resultado${filtered.length !== 1 ? 's' : ''} para "<b>${q}</b>"`
+    : `Mostrando <b>${filtered.length}</b> de <b>${DATA.length}</b> productos`;
+
+  tbody.innerHTML = filtered.map((r, i) => `
+    <tr class="data-row" data-idx="${DATA.indexOf(r)}">
+      <td class="td-nombre">${r.nombre.trim()}</td>
+      <td class="td-casa">${r.casa}</td>
+      <td class="td-ml">${r.ml || '—'}</td>
+      <td class="td-proveedor">${provTag(r.proveedor)}</td>
+      <td class="price price-costo">${fmt(r.costo)}</td>
+      <td class="price">${fmt(r.precio)}</td>
+      <td class="price">${fmt(r.margen_bruto)}</td>
+      <td><span class="margen-pill ${margenClass(r.margen_pct)}">${fmtPct(r.margen_pct)}</span></td>
+    </tr>
+  `).join('');
+
+  // Row click -> modal
+  tbody.querySelectorAll('.data-row').forEach(row => {
+    row.addEventListener('click', () => openModal(DATA[+row.dataset.idx]));
+  });
+}
+
+function openModal(r) {
+  document.getElementById('mNombre').textContent = r.nombre.trim();
+  document.getElementById('mCasa').textContent = r.casa;
+  document.getElementById('mMl').textContent = r.ml && r.ml !== '-' ? r.ml : '—';
+  document.getElementById('mProveedor').textContent = r.proveedor && r.proveedor !== '-' ? r.proveedor : '—';
+  document.getElementById('mCosto').textContent = fmt(r.costo);
+  document.getElementById('mPrecio').textContent = fmt(r.precio);
+  document.getElementById('mMargenBruto').textContent = fmt(r.margen_bruto);
+  document.getElementById('mMargenPct').textContent = fmtPct(r.margen_pct);
+  const pct = Math.min(100, Math.max(0, r.margen_pct * 100));
+  document.getElementById('mBarPct').textContent = fmtPct(r.margen_pct);
+  const fill = document.getElementById('mBarFill');
+  fill.style.width = pct + '%';
+  fill.style.background = pct >= 30 ? '#4ade80' : pct >= 15 ? '#fbbf24' : '#f87171';
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+});
+
+// Search
+document.getElementById('searchInput').addEventListener('input', applyFilters);
+
+// Proveedor filter
+document.querySelectorAll('[data-proveedor]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-proveedor]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeProveedor = btn.dataset.proveedor;
+    applyFilters();
+  });
+});
+
+// Margen filter
+document.querySelectorAll('[data-margen]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (activeMargen === btn.dataset.margen && btn.dataset.margen !== '') {
+      btn.classList.remove('active');
+      document.querySelector('[data-margen=""]').classList.add('active');
+      activeMargen = '';
+    } else {
+      document.querySelectorAll('[data-margen]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeMargen = btn.dataset.margen;
+    }
+    applyFilters();
+  });
+});
+
+// Sort
+document.querySelectorAll('th[data-col]').forEach(th => {
+  th.addEventListener('click', () => {
+    const col = th.dataset.col;
+    if (sortCol === col) sortDir *= -1;
+    else { sortCol = col; sortDir = 1; }
+    document.querySelectorAll('th').forEach(h => h.classList.remove('sorted'));
+    th.classList.add('sorted');
+    th.querySelector('.sort-arrow').textContent = sortDir === 1 ? '↑' : '↓';
+    applyFilters();
+  });
+});
+
+// Init
+applyFilters();
+</script>
+</body>
+</html>
